@@ -1,0 +1,330 @@
+
+<h2 class="sr-only">Simulasi CPO: baca data produk dan ambil keputusan strategis layaknya Chief Product Officer</h2>
+
+<style>
+  .sim-wrap { padding: 1.5rem 0; font-size: 15px; }
+  .scene-header { margin-bottom: 1.5rem; }
+  .badge { display: inline-block; font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 500; letter-spacing: 0.03em; }
+  .badge-week { background: var(--color-background-info); color: var(--color-text-info); }
+  .badge-live { background: var(--color-background-danger); color: var(--color-text-danger); }
+  .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+  .metric-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 0.85rem 1rem; }
+  .metric-label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px; }
+  .metric-value { font-size: 22px; font-weight: 500; color: var(--color-text-primary); }
+  .metric-delta { font-size: 12px; margin-top: 2px; }
+  .delta-up { color: var(--color-text-success); }
+  .delta-down { color: var(--color-text-danger); }
+  .delta-flat { color: var(--color-text-secondary); }
+  .section-label { font-size: 12px; font-weight: 500; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.06em; margin: 1.5rem 0 0.75rem; }
+  .chart-wrap { position: relative; width: 100%; height: 200px; margin-bottom: 1rem; }
+  .chart-wrap-tall { position: relative; width: 100%; height: 240px; margin-bottom: 1rem; }
+  .insight-box { border-left: 3px solid; border-radius: 0; padding: 0.75rem 1rem; margin-bottom: 0.75rem; font-size: 14px; line-height: 1.6; }
+  .insight-warn { border-color: #EF9F27; background: #FAEEDA22; color: var(--color-text-primary); }
+  .insight-danger { border-color: #E24B4A; background: #FCEBEB22; color: var(--color-text-primary); }
+  .insight-ok { border-color: #1D9E75; background: #E1F5EE22; color: var(--color-text-primary); }
+  .question-block { margin-top: 1.5rem; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-lg); padding: 1.25rem; }
+  .q-title { font-weight: 500; font-size: 15px; margin-bottom: 1rem; color: var(--color-text-primary); }
+  .q-options { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  .q-btn { background: var(--color-background-primary); border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 0.65rem 1rem; font-size: 14px; text-align: left; cursor: pointer; color: var(--color-text-primary); transition: background 0.15s; }
+  .q-btn:hover { background: var(--color-background-secondary); }
+  .q-btn.selected-correct { border-color: #1D9E75; background: #E1F5EE33; }
+  .q-btn.selected-wrong { border-color: #E24B4A; background: #FCEBEB33; }
+  .q-btn.reveal-correct { border-color: #1D9E75; }
+  .feedback-box { margin-top: 1rem; padding: 0.85rem 1rem; border-radius: var(--border-radius-md); font-size: 14px; line-height: 1.6; display: none; }
+  .feedback-correct { background: var(--color-background-success); color: var(--color-text-success); }
+  .feedback-wrong { background: var(--color-background-danger); color: var(--color-text-danger); }
+  .next-btn { margin-top: 1rem; width: 100%; background: var(--color-background-primary); border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 0.65rem 1rem; font-size: 14px; cursor: pointer; color: var(--color-text-secondary); display: none; }
+  .next-btn:hover { background: var(--color-background-secondary); }
+  .progress-bar-wrap { width: 100%; height: 3px; background: var(--color-background-secondary); border-radius: 2px; margin-bottom: 1.5rem; }
+  .progress-bar-fill { height: 3px; border-radius: 2px; background: #1D9E75; transition: width 0.4s; }
+  .score-display { text-align: center; padding: 2rem 1rem; }
+  .score-big { font-size: 48px; font-weight: 500; color: var(--color-text-primary); }
+  .score-sub { font-size: 15px; color: var(--color-text-secondary); margin-top: 0.5rem; }
+  .restart-btn { margin-top: 1.5rem; display: inline-block; background: var(--color-background-primary); border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 0.65rem 1.5rem; font-size: 14px; cursor: pointer; color: var(--color-text-primary); }
+</style>
+
+<div class="sim-wrap">
+  <div class="scene-header">
+    <span class="badge badge-week">Weekly Review</span>
+    <p style="margin: 0.75rem 0 0.25rem; font-size: 18px; font-weight: 500; color: var(--color-text-primary);">AppKu — Product Dashboard</p>
+    <p style="font-size: 13px; color: var(--color-text-secondary); margin: 0;">Peran kamu: <strong>Chief Product Officer</strong>. Tim sudah menyiapkan data minggu ini. Baca, analisis, dan putuskan.</p>
+  </div>
+
+  <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progress" style="width: 0%"></div></div>
+
+  <div id="sim-content"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const scenes = [
+  {
+    id: 'retention',
+    title: 'Sesi 1: Retensi pengguna',
+    charts: ['retention_chart'],
+    metrics: [
+      { label: 'DAU', value: '12.4K', delta: '+3%', dir: 'up' },
+      { label: 'MAU', value: '89K', delta: '+1%', dir: 'up' },
+      { label: 'DAU/MAU', value: '13.9%', delta: '-0.8pt', dir: 'down' },
+      { label: 'D7 Retention', value: '24%', delta: '-5pt', dir: 'down' },
+    ],
+    insights: [
+      { type: 'warn', text: 'DAU naik 3%, tapi D7 retention turun 5 poin. Artinya kita dapat user baru, tapi mereka tidak kembali di hari ke-7.' },
+      { type: 'ok', text: 'MAU masih tumbuh, jadi brand awareness masih berjalan baik.' },
+    ],
+    question: {
+      text: 'Sebagai CPO, mana prioritas yang paling tepat minggu ini?',
+      options: [
+        { text: 'A. Tambah budget iklan — DAU naik, pertanda kampanye berhasil', correct: false, feedback: 'Ini adalah jebakan vanity metric. DAU naik bukan karena retention, tapi karena akuisisi baru. Menambah iklan hanya memperburuk masalah — kamu akan terus kehilangan user yang datang.' },
+        { text: 'B. Investigasi kenapa user tidak kembali di hari ke-7 — cek onboarding dan first value moment', correct: true, feedback: 'Tepat! Ini adalah cara berpikir CPO. D7 retention turun berarti ada masalah di pengalaman awal. Kamu perlu tahu apa yang terjadi antara hari 1 dan hari 7 — apakah user tidak menemukan nilai produk dengan cepat?' },
+        { text: 'C. Tidak perlu khawatir — MAU masih naik', correct: false, feedback: 'MAU yang naik tapi DAU/MAU menurun adalah tanda bahaya. Ini berarti proporsi pengguna aktif harian makin kecil. Jika dibiarkan, MAU pun akan ikut turun dalam 2–3 bulan.' },
+        { text: 'D. Freeze semua fitur baru, fokus bug fixing', correct: false, feedback: 'Langkah yang terlalu ekstrem tanpa data pendukung. Kamu belum tahu penyebab drop retention — bisa jadi bukan soal bug, tapi soal nilai produk yang belum tersampaikan di awal.' },
+      ]
+    }
+  },
+  {
+    id: 'funnel',
+    title: 'Sesi 2: Funnel konversi',
+    charts: ['funnel_chart'],
+    metrics: [
+      { label: 'Install', value: '8,200', delta: 'minggu ini', dir: 'flat' },
+      { label: 'Register', value: '4,920', delta: '60%', dir: 'flat' },
+      { label: 'Aktivasi', value: '1,476', delta: '30%', dir: 'down' },
+      { label: 'Berbayar', value: '148', delta: '10%', dir: 'down' },
+    ],
+    insights: [
+      { type: 'danger', text: 'Drop terbesar ada di step Aktivasi — hanya 30% dari yang register berhasil mengalami "first value moment". Ini titik bocor utama.' },
+      { type: 'warn', text: 'Conversion ke berbayar (10% dari aktivasi) sebenarnya normal untuk produk freemium — tapi jika aktivasi diperbaiki, revenue ikut naik tanpa tambah user.' },
+    ],
+    question: {
+      text: 'Tim kamu mempresentasikan angka ini dan berkata "Conversion rate 10% ke berbayar sudah oke, industri rata-rata 5%." Apa responmu sebagai CPO?',
+      options: [
+        { text: 'A. "Bagus, berarti produk kita 2x lebih baik dari kompetitor. Lanjutkan."', correct: false, feedback: 'Perbandingan industri berguna, tapi jangan berhenti di sana. Kamu sudah lihat bahwa funnel punya lubang besar di aktivasi — membahas angka conversion tanpa konteks itu menyesatkan.' },
+        { text: 'B. "Saya setuju, tapi saya lebih khawatir soal aktivasi. Kalau 30% naik jadi 50%, dengan conversion 10% yang sama, revenue kita naik 67% tanpa tambah iklan."', correct: true, feedback: 'Brilian! Ini adalah cara berpikir berbasis leverage. Kamu tidak terjebak pada satu angka, kamu melihat di mana leverage terbesar ada. Perbaikan aktivasi adalah multiplier untuk semua metrik di bawahnya.' },
+        { text: 'C. "Kalau sudah oke, turunkan target conversion ke 8% saja, lebih realistis."', correct: false, feedback: 'Menurunkan target bukan solusi. Kamu justru mengabaikan potensi perbaikan yang ada di depan mata.' },
+        { text: 'D. "Pecat tim onboarding, mereka tidak perform."', correct: false, feedback: 'Keputusan personalia tidak bisa dibuat hanya dari satu angka funnel. Mungkin masalahnya ada di product design, copy, atau bahkan ekspektasi iklan yang tidak sesuai realita produk.' },
+      ]
+    }
+  },
+  {
+    id: 'abtest',
+    title: 'Sesi 3: Hasil A/B test',
+    charts: ['ab_chart'],
+    metrics: [
+      { label: 'Variant A (kontrol)', value: '4.2%', delta: 'CTR tombol lama', dir: 'flat' },
+      { label: 'Variant B (baru)', value: '4.8%', delta: 'CTR tombol baru', dir: 'up' },
+      { label: 'Perbedaan', value: '+14.3%', delta: 'relatif', dir: 'up' },
+      { label: 'Sample size', value: '320', delta: 'per variant', dir: 'flat' },
+    ],
+    insights: [
+      { type: 'warn', text: 'Tim excited karena "+14.3% peningkatan" terdengar besar. Tapi perhatikan sample size: hanya 320 user per variant.' },
+      { type: 'danger', text: 'Dengan sample sekecil ini, perbedaan 0.6 poin persentase bisa saja hanya kebetulan statistik — belum tentu signifikan.' },
+    ],
+    question: {
+      text: 'Tim merekomendasikan langsung roll out Variant B ke semua user. Apa keputusanmu?',
+      options: [
+        { text: 'A. "Setuju, 14% peningkatan besar banget. Deploy sekarang!"', correct: false, feedback: 'Ini jebakan klasik. 14% terdengar besar, tapi dari 4.2% ke 4.8% — itu hanya 0.6 poin persentase dari 320 user. Sample ini terlalu kecil untuk mengambil kesimpulan yang dapat diandalkan.' },
+        { text: 'B. "Tahan dulu. Berapa p-value atau confidence interval-nya? Sample 320 belum cukup untuk klaim signifikan."', correct: true, feedback: 'Tepat! Kamu tidak dibodohi oleh angka persentase yang terlihat besar. Pertanyaan tentang p-value atau confidence interval adalah hal pertama yang harus ditanyakan sebelum men-deploy hasil A/B test.' },
+        { text: 'C. "Batalkan test, balik ke Variant A saja."', correct: false, feedback: 'Membatalkan test tanpa alasan yang kuat juga bukan keputusan yang baik. Kamu perlu lebih banyak data, bukan menghentikan eksperimen.' },
+        { text: 'D. "Jalankan di 50% user, tunggu seminggu lagi, lanjutkan ke 100% kalau masih naik."', correct: false, feedback: 'Ini mendekati benar, tapi tanpa menentukan target sample size dan confidence level yang diperlukan, kamu masih bisa mengambil keputusan terlalu cepat.' },
+      ]
+    }
+  }
+];
+
+let currentScene = 0;
+let score = 0;
+let answered = false;
+let chartInstances = {};
+
+function renderScene() {
+  const scene = scenes[currentScene];
+  const pct = Math.round((currentScene / scenes.length) * 100);
+  document.getElementById('progress').style.width = pct + '%';
+
+  let html = `<p class="section-label">${scene.title}</p>`;
+
+  html += `<div class="metric-grid">`;
+  scene.metrics.forEach(m => {
+    html += `<div class="metric-card">
+      <div class="metric-label">${m.label}</div>
+      <div class="metric-value">${m.value}</div>
+      <div class="metric-delta delta-${m.dir}">${m.dir === 'up' ? '↑' : m.dir === 'down' ? '↓' : '→'} ${m.delta}</div>
+    </div>`;
+  });
+  html += `</div>`;
+
+  if (scene.id === 'retention') {
+    html += `<p class="section-label">Tren D7 retention — 8 minggu terakhir</p>
+    <div class="chart-wrap"><canvas id="retention_chart" role="img" aria-label="Line chart D7 retention 8 minggu. Tren menurun dari 31% ke 24%.">Retention week 1-8: 31, 30, 29, 28, 27, 26, 25, 24.</canvas></div>`;
+  } else if (scene.id === 'funnel') {
+    html += `<p class="section-label">Funnel konversi — minggu ini</p>
+    <div class="chart-wrap-tall"><canvas id="funnel_chart" role="img" aria-label="Horizontal bar chart funnel dari install ke berbayar.">Install 8200, Register 4920, Aktivasi 1476, Berbayar 148.</canvas></div>`;
+  } else if (scene.id === 'abtest') {
+    html += `<p class="section-label">CTR per variant</p>
+    <div class="chart-wrap"><canvas id="ab_chart" role="img" aria-label="Bar chart perbandingan CTR Variant A 4.2% vs Variant B 4.8%.">Variant A 4.2%, Variant B 4.8%.</canvas></div>`;
+  }
+
+  html += `<p class="section-label">Insight dari tim analis</p>`;
+  scene.insights.forEach(i => {
+    html += `<div class="insight-box insight-${i.type}">${i.text}</div>`;
+  });
+
+  html += `<div class="question-block">
+    <p class="q-title">🧠 ${scene.question.text}</p>
+    <div class="q-options" id="q-options">`;
+  scene.question.options.forEach((opt, idx) => {
+    html += `<button class="q-btn" onclick="handleAnswer(${idx})">${opt.text}</button>`;
+  });
+  html += `</div>
+    <div class="feedback-box" id="feedback-box"></div>
+    <button class="next-btn" id="next-btn" onclick="nextScene()">
+      ${currentScene < scenes.length - 1 ? 'Lanjut ke sesi berikutnya →' : 'Lihat hasil akhir →'}
+    </button>
+  </div>`;
+
+  document.getElementById('sim-content').innerHTML = html;
+  answered = false;
+
+  setTimeout(() => { renderChart(scene.id); }, 100);
+}
+
+function renderChart(id) {
+  if (id === 'retention') {
+    const ctx = document.getElementById('retention_chart');
+    if (!ctx) return;
+    new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: ['W1','W2','W3','W4','W5','W6','W7','W8'],
+        datasets: [{
+          label: 'D7 Retention (%)',
+          data: [31, 30, 29, 28, 27, 26, 25, 24],
+          borderColor: '#E24B4A',
+          backgroundColor: 'rgba(226,75,74,0.08)',
+          fill: true,
+          tension: 0.3,
+          pointRadius: 4,
+          pointBackgroundColor: '#E24B4A',
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { min: 18, max: 36, ticks: { callback: v => v + '%', font: { size: 11 } }, grid: { color: 'rgba(128,128,128,0.1)' } },
+          x: { ticks: { font: { size: 11 } }, grid: { display: false } }
+        }
+      }
+    });
+  } else if (id === 'funnel') {
+    const ctx = document.getElementById('funnel_chart');
+    if (!ctx) return;
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: ['Install', 'Register', 'Aktivasi', 'Berbayar'],
+        datasets: [{
+          label: 'Pengguna',
+          data: [8200, 4920, 1476, 148],
+          backgroundColor: ['#378ADD', '#378ADD', '#EF9F27', '#E24B4A'],
+          borderRadius: 4,
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { font: { size: 11 } }, grid: { color: 'rgba(128,128,128,0.1)' } },
+          y: { ticks: { font: { size: 12 } }, grid: { display: false } }
+        }
+      }
+    });
+  } else if (id === 'abtest') {
+    const ctx = document.getElementById('ab_chart');
+    if (!ctx) return;
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: ['Variant A (kontrol)', 'Variant B (baru)'],
+        datasets: [{
+          label: 'CTR (%)',
+          data: [4.2, 4.8],
+          backgroundColor: ['#73726c', '#1D9E75'],
+          borderRadius: 4,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { min: 0, max: 7, ticks: { callback: v => v + '%', font: { size: 11 } }, grid: { color: 'rgba(128,128,128,0.1)' } },
+          x: { ticks: { font: { size: 12 } }, grid: { display: false } }
+        }
+      }
+    });
+  }
+}
+
+function handleAnswer(idx) {
+  if (answered) return;
+  answered = true;
+  const scene = scenes[currentScene];
+  const opts = document.querySelectorAll('.q-btn');
+  const chosen = scene.question.options[idx];
+
+  opts.forEach((btn, i) => {
+    if (scene.question.options[i].correct) btn.classList.add('reveal-correct');
+  });
+  opts[idx].classList.add(chosen.correct ? 'selected-correct' : 'selected-wrong');
+  opts.forEach(btn => btn.disabled = true);
+
+  if (chosen.correct) score++;
+
+  const fb = document.getElementById('feedback-box');
+  fb.className = 'feedback-box ' + (chosen.correct ? 'feedback-correct' : 'feedback-wrong');
+  fb.innerHTML = (chosen.correct ? '✓ ' : '✗ ') + chosen.feedback;
+  fb.style.display = 'block';
+
+  document.getElementById('next-btn').style.display = 'block';
+}
+
+function nextScene() {
+  currentScene++;
+  if (currentScene >= scenes.length) {
+    showScore();
+  } else {
+    renderScene();
+  }
+}
+
+function showScore() {
+  document.getElementById('progress').style.width = '100%';
+  const pct = Math.round((score / scenes.length) * 100);
+  let msg = '';
+  if (score === 3) msg = 'Sempurna! Kamu berpikir seperti CPO yang sesungguhnya — tidak terjebak vanity metrics, selalu tanya "dibanding apa" dan "lalu apa."';
+  else if (score === 2) msg = 'Bagus! Kamu sudah punya insting data yang kuat. Terus latih untuk tidak terburu-buru dari angka yang terlihat menarik.';
+  else if (score === 1) msg = 'Ada potensi! Kamu mulai memahami cara membaca data. Fokus pada konteks di balik angka, bukan angkanya saja.';
+  else msg = 'Ini adalah awal yang baik. Setiap CPO belajar dari latihan seperti ini — coba lagi dan perhatikan insight di setiap sesi.';
+
+  document.getElementById('sim-content').innerHTML = `
+    <div class="score-display">
+      <div class="score-big">${score}/${scenes.length}</div>
+      <div class="score-sub">keputusan tepat</div>
+      <p style="margin: 1.25rem auto; max-width: 420px; font-size: 14px; color: var(--color-text-secondary); line-height: 1.7;">${msg}</p>
+      <button class="restart-btn" onclick="restart()">Ulangi simulasi dari awal</button>
+      <br><br>
+      <button class="restart-btn" style="margin-top:0;" onclick="sendPrompt('Jelaskan lebih dalam tentang statistical significance dalam A/B test untuk produk teknologi')">Pelajari A/B test lebih dalam ↗</button>
+    </div>`;
+}
+
+function restart() {
+  currentScene = 0;
+  score = 0;
+  answered = false;
+  renderScene();
+}
+
+renderScene();
+</script>
